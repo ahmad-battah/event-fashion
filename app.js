@@ -2,16 +2,18 @@ const D=window.SITE_DATA, app=document.getElementById('app');
 const cart=()=>JSON.parse(localStorage.getItem('event_cart')||'[]');
 const saveCart=c=>{localStorage.setItem('event_cart',JSON.stringify(c));document.getElementById('cartcount').textContent=c.reduce((a,i)=>a+i.qty,0)};
 saveCart(cart());
-function priceOf(m){ // موديل 8: عرض قابل للتعديل من data.js، ليس سعراً دائماً
-  if(m.n===8){const o=D.config.model8_offer;
+function priceOf(m){ // من قاعدة البيانات: سعر العرض والتوصيل من لوحة التحكم
+  if(m.fromDb){if(m.sale_price)return {price:+m.sale_price,delivery:+m.delivery_fee||0,offer:true};
+    return {price:+m.price,delivery:+m.delivery_fee||0};}
+  if(m.n===8){ // محلياً: عرض موديل 8 قابل للتعديل من data.js، ليس سعراً دائماًconst o=D.config.model8_offer;
     if(o.active && new Date()<=new Date(o.ends+'T23:59:59')) return {price:o.price,delivery:o.delivery,offer:true,ends:o.ends};
     return {price:o.normal_price,delivery:o.normal_delivery};}
   return {price:m.price,delivery:0};
 }
-const priceText=m=>{const p=priceOf(m);return p.offer?`${p.price} دينار + ${p.delivery} توصيل (عرض حتى ${p.ends})`:`${p.price} دينار شامل التوصيل`};
-const sizes=m=>{let s=[];for(let i=m.smin;i<=m.smax;i+=2)s.push(i);return s};
+const priceText=m=>{const p=priceOf(m);if(p.offer)return `${p.price} دينار${p.delivery?' + '+p.delivery+' توصيل':' شامل التوصيل'}${p.ends?' (عرض حتى '+p.ends+')':' (عرض)'}`;return p.delivery?`${p.price} دينار + ${p.delivery} توصيل`:`${p.price} دينار شامل التوصيل`};
+const sizes=m=>{if(m.sizes&&m.sizes.length)return m.sizes;let s=[];for(let i=m.smin;i<=m.smax;i+=2)s.push(i);return s};
 const trust=`<div class="trust">🌸 <b>قيسي وافحصي قبل الدفع</b> — الدفع عند الاستلام، وإذا ما عجبك بيرجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</div>`;
-function card(m){return `<a class="card" href="#/product/${m.n}"><img loading="lazy" src="${m.images[0]}" alt="جلباب موديل ${m.n}"><div class="b"><b>جلباب موديل ${m.n}</b><br>${m.title}<br><span class="price">${priceText(m)}</span>${m.smax>=56?' <span class="badge">مقاسات كبيرة لحد 56</span>':''}</div></a>`}
+function card(m){return `<a class="card" href="#/product/${m.n}"><img loading="lazy" src="${m.images[0]}" alt="جلباب موديل ${m.n}"><div class="b"><b>${m.name||'جلباب موديل '+m.n}</b>${m.name?'':'<br>'+m.title}<br><span class="price">${priceText(m)}</span>${Math.max(...sizes(m).map(Number))>=56?' <span class="badge">مقاسات كبيرة لحد 56</span>':''}</div></a>`}
 function home(){app.innerHTML=`<div class="hero"><h1>جلابيب ايفينت الشتوية</h1>
 <p>براند راقي وفخم، قالب مدروس بيطلع مضبوط عليكي لما تلبسيه. 25 دينار شامل التوصيل، وقيسي وافحصي قبل ما تدفعي.</p>
 <a class="btn" href="#/shop">شوفي الموديلات</a></div>${trust}
@@ -22,7 +24,7 @@ function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();
  sel={colour:m.colours[0],size:sizes(m)[0]};
  app.innerHTML=`<div class="product"><div class="gallery"><img class="main" id="mainimg" src="${m.images[0]}" alt="جلباب موديل ${m.n}">
  <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div></div>
- <div><h1>جلباب موديل ${m.n}</h1><p>${m.desc}</p>
+ <div><h1>${m.name||'جلباب موديل '+m.n}</h1><p>${m.desc}</p>
  <p class="price" style="font-size:22px">${priceText(m)}</p>${trust}
  <p><b>القماش:</b> ${m.fabric}${m.lined?` · ${m.lined}`:''}<br><b>الطول:</b> ${m.length} سم من الكتف</p>
  ${m.stock_note?`<p class="err">ملاحظة توفر: ${m.stock_note}</p>`:''}
@@ -87,3 +89,16 @@ function route(){const h=location.hash||'#/';window.scrollTo(0,0);
  else if(h==='#/cart')cartPage();else if(h==='#/checkout')checkout();
  else if(pages[h.slice(2)])app.innerHTML=pages[h.slice(2)];else home()}
 addEventListener('hashchange',route);route();
+// المنتجات من Supabase (تُدار من لوحة التحكم) — وإذا فشل الاتصال أو الجدول فارغ تبقى بيانات data.js المحلية
+(async()=>{try{
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);
+  const r=await fetch('https://ohyntrnzyngcqcdgtgcy.supabase.co/rest/v1/products?select=*&active=eq.true&order=sort_order.asc',
+   {headers:{'apikey':'sb_publishable_zO6cox3tgDyPHX8e_eHE0Q_lMiuEA83'},signal:ctl.signal});
+  if(!r.ok)return;const rows=await r.json();
+  if(!Array.isArray(rows)||!rows.length)return;
+  D.models=rows.map(p=>({n:p.id,fromDb:true,name:p.name,title:'',desc:p.description||'',
+    fabric:p.fabric||'',lined:p.lining||'',colours:p.colors||[],sizes:p.sizes||[],
+    price:p.price,sale_price:p.sale_price,delivery_fee:p.delivery_fee,length:150,
+    images:(p.images&&p.images.length)?p.images:['images/model1-1.jpg'],stock_note:p.availability_note||''}));
+  if(['','#/','#/shop'].includes(location.hash)||location.hash.startsWith('#/product/'))route();
+}catch(e){}})();
