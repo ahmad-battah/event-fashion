@@ -5,7 +5,8 @@ saveCart(cart());
 function priceOf(m){ // من قاعدة البيانات: سعر العرض والتوصيل من لوحة التحكم
   if(m.fromDb){if(m.sale_price)return {price:+m.sale_price,delivery:+m.delivery_fee||0,offer:true};
     return {price:+m.price,delivery:+m.delivery_fee||0};}
-  if(m.n===8){ // محلياً: عرض موديل 8 قابل للتعديل من data.js، ليس سعراً دائماًconst o=D.config.model8_offer;
+  if(m.n===8){ // محلياً: عرض موديل 8 قابل للتعديل من data.js، ليس سعراً دائماً
+    const o=D.config.model8_offer;
     if(o.active && new Date()<=new Date(o.ends+'T23:59:59')) return {price:o.price,delivery:o.delivery,offer:true,ends:o.ends};
     return {price:o.normal_price,delivery:o.normal_delivery};}
   return {price:m.price,delivery:0};
