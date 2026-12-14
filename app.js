@@ -1,0 +1,80 @@
+const D=window.SITE_DATA, app=document.getElementById('app');
+const cart=()=>JSON.parse(localStorage.getItem('event_cart')||'[]');
+const saveCart=c=>{localStorage.setItem('event_cart',JSON.stringify(c));document.getElementById('cartcount').textContent=c.reduce((a,i)=>a+i.qty,0)};
+saveCart(cart());
+function priceOf(m){ // موديل 8: عرض قابل للتعديل من data.js، ليس سعراً دائماً
+  if(m.n===8){const o=D.config.model8_offer;
+    if(o.active && new Date()<=new Date(o.ends+'T23:59:59')) return {price:o.price,delivery:o.delivery,offer:true,ends:o.ends};
+    return {price:o.normal_price,delivery:o.normal_delivery};}
+  return {price:m.price,delivery:0};
+}
+const priceText=m=>{const p=priceOf(m);return p.offer?`${p.price} دينار + ${p.delivery} توصيل (عرض حتى ${p.ends})`:`${p.price} دينار شامل التوصيل`};
+const sizes=m=>{let s=[];for(let i=m.smin;i<=m.smax;i+=2)s.push(i);return s};
+const trust=`<div class="trust">🌸 <b>قيسي وافحصي قبل الدفع</b> — الدفع عند الاستلام، وإذا ما عجبك بيرجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</div>`;
+function card(m){return `<a class="card" href="#/product/${m.n}"><img loading="lazy" src="${m.images[0]}" alt="جلباب موديل ${m.n}"><div class="b"><b>جلباب موديل ${m.n}</b><br>${m.title}<br><span class="price">${priceText(m)}</span>${m.smax>=56?' <span class="badge">مقاسات كبيرة لحد 56</span>':''}</div></a>`}
+function home(){app.innerHTML=`<div class="hero"><h1>جلابيب ايفينت الشتوية</h1>
+<p>براند راقي وفخم، قالب مدروس بيطلع مضبوط عليكي لما تلبسيه. 25 دينار شامل التوصيل، وقيسي وافحصي قبل ما تدفعي.</p>
+<a class="btn" href="#/shop">شوفي الموديلات</a></div>${trust}
+<h2>الموديلات</h2><div class="grid">${D.models.map(card).join('')}</div>`}
+function shop(){app.innerHTML=`<h1>كل الجلابيب</h1>${trust}<div class="grid">${D.models.map(card).join('')}</div>`}
+let sel={};
+function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();
+ sel={colour:m.colours[0],size:sizes(m)[0]};
+ app.innerHTML=`<div class="product"><div class="gallery"><img class="main" id="mainimg" src="${m.images[0]}" alt="جلباب موديل ${m.n}">
+ <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div></div>
+ <div><h1>جلباب موديل ${m.n}</h1><p>${m.desc}</p>
+ <p class="price" style="font-size:22px">${priceText(m)}</p>${trust}
+ <p><b>القماش:</b> ${m.fabric}${m.lined?` · ${m.lined}`:''}<br><b>الطول:</b> ${m.length} سم من الكتف</p>
+ ${m.stock_note?`<p class="err">ملاحظة توفر: ${m.stock_note}</p>`:''}
+ <p><b>اللون:</b><br>${m.colours.map((c,i)=>`<span class="chip ${i==0?'on':''}" onclick="pick(this,'colour','${c}')">${c}</span>`).join('')}</p>
+ <p><b>المقاس:</b><br>${sizes(m).map((s,i)=>`<span class="chip ${i==0?'on':''}" onclick="pick(this,'size',${s})">${s}</span>`).join('')}</p>
+ <p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك عند الطلب وإحنا بنختارلك الأنسب.</p>
+ <button class="btn" onclick="addToCart(${m.n})">أضيفي للسلة</button>
+ <a class="btn alt" target="_blank" href="${D.config.messenger}">اسألي على فيسبوك</a>
+ </div></div>`}
+window.pick=(el,k,v)=>{sel[k]=v;[...el.parentNode.querySelectorAll('.chip')].forEach(c=>c.classList.remove('on'));el.classList.add('on')};
+window.addToCart=n=>{const c=cart();const f=c.find(i=>i.n===n&&i.colour===sel.colour&&i.size===sel.size);
+ f?f.qty++:c.push({n,colour:sel.colour,size:sel.size,qty:1});saveCart(c);location.hash='#/cart'};
+function totals(c){let sub=0,del=0;c.forEach(i=>{const m=D.models.find(x=>x.n===i.n),p=priceOf(m);sub+=p.price*i.qty;del=Math.max(del,p.delivery)});return{sub,del,total:sub+del}}
+function cartPage(){const c=cart();if(!c.length){app.innerHTML='<h1>السلة فارغة</h1><a class="btn" href="#/shop">شوفي الموديلات</a>';return}
+ const t=totals(c);
+ app.innerHTML=`<h1>سلة الطلب</h1><table><tr><th>القطعة</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>السعر</th><th></th></tr>
+ ${c.map((i,x)=>{const m=D.models.find(y=>y.n===i.n);return `<tr><td>جلباب موديل ${i.n}</td><td>${i.colour}</td><td>${i.size}</td><td>${i.qty}</td><td>${priceOf(m).price*i.qty} دينار</td><td><button onclick="rm(${x})">حذف</button></td></tr>`}).join('')}</table>
+ <p>المجموع: ${t.sub} دينار · التوصيل: ${t.del?t.del+' دينار':'مجاني'} · <b>الإجمالي عند الاستلام: ${t.total} دينار</b></p>${trust}
+ <a class="btn" href="#/checkout">إتمام الطلب — الدفع عند الاستلام</a>`}
+window.rm=x=>{const c=cart();c.splice(x,1);saveCart(c);cartPage()};
+const govs=['عمّان','الزرقاء','إربد','البلقاء','مادبا','الكرك','الطفيلة','معان','العقبة','المفرق','جرش','عجلون'];
+function checkout(){const c=cart();if(!c.length)return cartPage();const t=totals(c);
+ app.innerHTML=`<h1>إتمام الطلب</h1><p>الإجمالي عند الاستلام: <b>${t.total} دينار</b> (توصيل ${t.del?t.del+' دينار':'مجاني'})</p>${trust}
+ <form id="of">
+ <label>الاسم الكامل *</label><input name="name" required>
+ <label>رقم الهاتف *</label><input name="phone" inputmode="tel" placeholder="07xxxxxxxx" required><div class="err" id="perr"></div>
+ <label>المحافظة *</label><select name="gov" required><option value="">اختاري</option>${govs.map(g=>`<option>${g}</option>`).join('')}</select>
+ <label>المنطقة *</label><input name="area" required>
+ <label>العنوان بالتفصيل *</label><input name="address" required>
+ <label>الطول (سم) — اختياري، بيساعدنا نختار المقاس</label><input name="height" type="number" min="120" max="210">
+ <label>الوزن (كغ) — اختياري</label><input name="weight" type="number" min="30" max="250">
+ <label>ملاحظات</label><textarea name="notes"></textarea>
+ <button class="btn" type="submit">تأكيد الطلب</button></form>`;
+ document.getElementById('of').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+  const phone=(f.get('phone')||'').replace(/[\s-]/g,'').replace(/^\+962/,'0');
+  if(!/^07[789]\d{7}$/.test(phone)){document.getElementById('perr').textContent='رقم هاتف أردني غير صحيح — لازم يبدأ بـ 077 أو 078 أو 079 ويكون 10 أرقام.';return}
+  const order={id:'EV-'+Date.now().toString(36).toUpperCase(),at:new Date().toISOString(),items:c,total:t.total,
+    customer:Object.fromEntries(f),phone,status:'جديد — بانتظار التأكيد'};
+  const orders=JSON.parse(localStorage.getItem('event_orders')||'[]');orders.push(order);
+  localStorage.setItem('event_orders',JSON.stringify(orders));saveCart([]);
+  app.innerHTML=`<section class="page"><h1>تم استلام طلبك 🌸</h1><p>رقم الطلب: <b>${order.id}</b></p>
+  <p>الإجمالي عند الاستلام: <b>${order.total} دينار</b>. رح نتواصل معك للتأكيد، والتوصيل خلال 24–48 ساعة. قيسي وافحصي قبل الدفع.</p>
+  <a class="btn" href="#/shop">تابعي التسوق</a></section>`}}
+const pages={
+ info:`<section class="page"><h1>التوصيل والإرجاع</h1><p>التوصيل لجميع محافظات المملكة خلال 24–48 ساعة، ومجاني عند الاستلام (ما عدا عروض خاصة بيكون التوصيل فيها موضحاً على المنتج).</p><p><b>قيسي وافحصي قبل الدفع:</b> الدفع عند الاستلام فقط. إذا ما عجبتك القطعة، بترجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</p></section>`,
+ sizes:`<section class="page"><h1>دليل المقاسات</h1><p>المقاسات من 40 لحد 56 حسب الموديل، والطول 150 سم من الكتف. الموديلات 2 و11 و13 و15 متوفرة بمقاسات كبيرة لحد 56.</p><p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك في نموذج الطلب وإحنا بنختارلك المقاس الأنسب عشان يطلع مضبوط من أول مرة.</p></section>`,
+ wholesale:`<section class="page"><h1>الجملة</h1><p>محلات ايفينت متخصصة بالجملة، والمحل للجملة فقط — البيع بالتجزئة أونلاين.</p><p>للاستفسار عن الجملة: <a href="tel:${D.config.wholesale_phone}">${D.config.wholesale_phone}</a></p><p>وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
+ contact:`<section class="page"><h1>تواصل معنا</h1><p>راسلينا على <a target="_blank" href="${D.config.messenger}">صفحتنا على فيسبوك</a> وبنرد عليكي بأسرع وقت.</p><p>المحل للجملة فقط، والبيع بالتجزئة أونلاين: وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
+ about:`<section class="page"><h1>من نحن</h1><p>ايفينت فاشن براند جلابيب نسائية راقي وفخم، معروف بجودة قماشه وقالبِه المدروس اللي بيطلع مضبوط لما ينلبس. البيع بالتجزئة أونلاين مع قياس وفحص قبل الدفع، والمحل في وسط البلد للجملة.</p></section>`};
+function route(){const h=location.hash||'#/';window.scrollTo(0,0);
+ if(h==='#/'||h==='#')home();else if(h==='#/shop')shop();
+ else if(h.startsWith('#/product/'))product(+h.split('/')[2]);
+ else if(h==='#/cart')cartPage();else if(h==='#/checkout')checkout();
+ else if(pages[h.slice(2)])app.innerHTML=pages[h.slice(2)];else home()}
+addEventListener('hashchange',route);route();
