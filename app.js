@@ -14,16 +14,37 @@ const priceText=m=>{const p=priceOf(m);if(p.offer)return `${p.price} دينار$
 const sizes=m=>{if(m.sizes&&m.sizes.length)return m.sizes;let s=[];for(let i=m.smin;i<=m.smax;i+=2)s.push(i);return s};
 const trust=`<div class="trust">🌸 <b>قيسي وافحصي قبل الدفع</b> — الدفع عند الاستلام، وإذا ما عجبك بيرجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</div>`;
 function card(m){return `<a class="card" href="#/product/${m.n}"><img loading="lazy" src="${m.images[0]}" alt="جلباب موديل ${m.n}"><div class="b"><b>${m.name||'جلباب موديل '+m.n}</b>${m.name?'':'<br>'+m.title}<br><span class="price">${priceText(m)}</span>${Math.max(...sizes(m).map(Number))>=56?' <span class="badge">مقاسات كبيرة لحد 56</span>':''}</div></a>`}
-function home(){app.innerHTML=`<div class="hero"><h1>جلابيب ايفينت الشتوية</h1>
-<p>براند راقي وفخم، قالب مدروس بيطلع مضبوط عليكي لما تلبسيه. 25 دينار شامل التوصيل، وقيسي وافحصي قبل ما تدفعي.</p>
-<a class="btn" href="#/shop">شوفي الموديلات</a></div>${trust}
-<h2>الموديلات</h2><div class="grid">${D.models.map(card).join('')}</div>`}
+const VIDEOS={2:['videos/model2.mp4'],11:['videos/model11.mp4'],12:['videos/model12-navy.mp4','videos/model12-brown.mp4'],13:['videos/model13.mp4'],14:['videos/model14.mp4'],15:['videos/model15.mp4']};
+function home(){app.innerHTML=`<div class="hero"><div>
+<p class="kicker">تشكيلة الشتاء ✦ EVENT FASHION</p>
+<h1>فخامة تليق فيكي،<br>وقالب يطلع مضبوط عليكي</h1>
+<p>جلابيب ايفينت الشتوية بقماش فائق الجودة وقالب مدروس على أعلى مستوى — القطعة بتحكي عن حالها لما تنلبس. 25 دينار شامل التوصيل، وقيسي وافحصي قبل ما تدفعي.</p>
+<a class="btn" href="#/shop">شوفي الموديلات</a><a class="btn alt" href="#/sizes">دليل المقاسات</a>
+</div><div class="vid"><video autoplay muted loop playsinline preload="metadata" poster="images/model13-1.jpg" src="videos/hero.mp4"></video></div></div>
+${trust}
+<div class="sec"><h2>لماذا ايفينت؟</h2><p class="sub">براند راقي وفخم، والزبونات بيطلبوه بالاسم</p>
+<div class="why">
+<div class="w"><div class="ic">✦</div><h3>قالب مدروس</h3><p>قصّة مضبوطة على أعلى مستوى، بتطلع القطعة كاملة عليكي لما تلبسيها — مش بس حلوة على العلّاقة.</p></div>
+<div class="w"><div class="ic">✦</div><h3>قماش فائق الجودة</h3><p>خامات تقيلة ومرتبة مختارة بعناية، وتشطيب نظيف من أول تفصيل لآخر تفصيل.</p></div>
+<div class="w"><div class="ic">✦</div><h3>قياس قبل الدفع</h3><p>الدفع عند الاستلام، وقيسي وافحصي بوجود المندوب — وإذا ما عجبك بيرجع معه بـ2 دينار بس.</p></div>
+</div></div>
+<div class="sec"><h2>رحلتك معنا في كل خطوة</h2><p class="sub">من اختيار الموديل لحد ما توصلك القطعة</p>
+<div class="journey">
+<div class="j"><div class="num">01</div><h3>اختاري موديلك</h3><p>تصفحي الموديلات والألوان، واكتبي طولك ووزنك وإحنا بنختارلك المقاس الأنسب.</p></div>
+<div class="j"><div class="num">02</div><h3>اطلبي أونلاين</h3><p>اسمك ورقمك وعنوانك، وبيوصلك تأكيد برقم طلبك. بدون دفع إلكتروني.</p></div>
+<div class="j"><div class="num">03</div><h3>التوصيل لبابك</h3><p>لكل محافظات المملكة خلال 24–48 ساعة، والسعر شامل التوصيل.</p></div>
+<div class="j"><div class="num">04</div><h3>قيسي وافحصي</h3><p>المندوب بيستنى، بتقيسي وبتفحصي القطعة على راحتك قبل أي دفع.</p></div>
+<div class="j"><div class="num">05</div><h3>ادفعي عند الاستلام</h3><p>عجبك؟ ادفعي واستلمي. ما عجبك؟ بيرجع مع المندوب وبتدفعي بس 2 دينار.</p></div>
+</div></div>
+<div class="sec"><h2>الموديلات</h2><p class="sub">كل موديل 25 دينار شامل التوصيل ما عدا العروض الموضحة</p>
+<div class="grid">${D.models.map(card).join('')}</div></div>`}
 function shop(){app.innerHTML=`<h1>كل الجلابيب</h1>${trust}<div class="grid">${D.models.map(card).join('')}</div>`}
 let sel={};
 function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();
  sel={colour:m.colours[0],size:sizes(m)[0]};
  app.innerHTML=`<div class="product"><div class="gallery"><img class="main" id="mainimg" src="${m.images[0]}" alt="جلباب موديل ${m.n}">
- <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div></div>
+ <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div>
+ ${(VIDEOS[m.n]||[]).map(v=>`<div class="pvideo"><video controls playsinline preload="none" poster="${m.images[0]}" src="${v}"></video></div>`).join('')}</div>
  <div><h1>${m.name||'جلباب موديل '+m.n}</h1><p>${m.desc}</p>
  <p class="price" style="font-size:22px">${priceText(m)}</p>${trust}
  <p><b>القماش:</b> ${m.fabric}${m.lined?` · ${m.lined}`:''}<br><b>الطول:</b> ${m.length} سم من الكتف</p>
@@ -79,7 +100,7 @@ function checkout(){const c=cart();if(!c.length)return cartPage();const t=totals
   <a class="btn" href="#/shop">تابعي التسوق</a></section>`}}
 const pages={
  info:`<section class="page"><h1>التوصيل والإرجاع</h1><p>التوصيل لجميع محافظات المملكة خلال 24–48 ساعة، ومجاني عند الاستلام (ما عدا عروض خاصة بيكون التوصيل فيها موضحاً على المنتج).</p><p><b>قيسي وافحصي قبل الدفع:</b> الدفع عند الاستلام فقط. إذا ما عجبتك القطعة، بترجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</p></section>`,
- sizes:`<section class="page"><h1>دليل المقاسات</h1><p>المقاسات من 40 لحد 56 حسب الموديل، والطول 150 سم من الكتف. الموديلات 2 و11 و13 و15 متوفرة بمقاسات كبيرة لحد 56.</p><p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك في نموذج الطلب وإحنا بنختارلك المقاس الأنسب عشان يطلع مضبوط من أول مرة.</p></section>`,
+ sizes:`<section class="page"><h1>دليل المقاسات</h1><p>المقاسات من 40 لحد 56 حسب الموديل، والطول 150 سم من الكتف. موديلات المقاسات الكبيرة لحد 56 متوفرة بعدة موديلات.</p><p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك في نموذج الطلب وإحنا بنختارلك المقاس الأنسب عشان يطلع مضبوط من أول مرة.</p></section>`,
  wholesale:`<section class="page"><h1>الجملة</h1><p>محلات ايفينت متخصصة بالجملة، والمحل للجملة فقط — البيع بالتجزئة أونلاين.</p><p>للاستفسار عن الجملة: <a href="tel:${D.config.wholesale_phone}">${D.config.wholesale_phone}</a></p><p>وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
  contact:`<section class="page"><h1>تواصل معنا</h1><p>راسلينا على <a target="_blank" href="${D.config.messenger}">صفحتنا على فيسبوك</a> وبنرد عليكي بأسرع وقت.</p><p>المحل للجملة فقط، والبيع بالتجزئة أونلاين: وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
  about:`<section class="page"><h1>من نحن</h1><p>ايفينت فاشن براند جلابيب نسائية راقي وفخم، معروف بجودة قماشه وقالبِه المدروس اللي بيطلع مضبوط لما ينلبس. البيع بالتجزئة أونلاين مع قياس وفحص قبل الدفع، والمحل في وسط البلد للجملة.</p></section>`};
