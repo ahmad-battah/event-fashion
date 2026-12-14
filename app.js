@@ -56,13 +56,22 @@ function checkout(){const c=cart();if(!c.length)return cartPage();const t=totals
  <label>الوزن (كغ) — اختياري</label><input name="weight" type="number" min="30" max="250">
  <label>ملاحظات</label><textarea name="notes"></textarea>
  <button class="btn" type="submit">تأكيد الطلب</button></form>`;
- document.getElementById('of').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+ document.getElementById('of').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
   const phone=(f.get('phone')||'').replace(/[\s-]/g,'').replace(/^\+962/,'0');
   if(!/^07[789]\d{7}$/.test(phone)){document.getElementById('perr').textContent='رقم هاتف أردني غير صحيح — لازم يبدأ بـ 077 أو 078 أو 079 ويكون 10 أرقام.';return}
   const order={id:'EV-'+Date.now().toString(36).toUpperCase(),at:new Date().toISOString(),items:c,total:t.total,
     customer:Object.fromEntries(f),phone,status:'جديد — بانتظار التأكيد'};
-  const orders=JSON.parse(localStorage.getItem('event_orders')||'[]');orders.push(order);
-  localStorage.setItem('event_orders',JSON.stringify(orders));saveCart([]);
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='جاري إرسال الطلب...';
+  try{
+   const r=await fetch('https://ohyntrnzyngcqcdgtgcy.supabase.co/rest/v1/orders',{method:'POST',
+    headers:{'apikey':'sb_publishable_zO6cox3tgDyPHX8e_eHE0Q_lMiuEA83','Authorization':'Bearer sb_publishable_zO6cox3tgDyPHX8e_eHE0Q_lMiuEA83','Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify({order_number:order.id,customer_name:f.get('name'),phone,governorate:f.get('gov'),area:f.get('area'),address:f.get('address'),
+     height_cm:f.get('height')?+f.get('height'):null,weight_kg:f.get('weight')?+f.get('weight'):null,notes:f.get('notes')||null,
+     items:c,subtotal:t.sub,delivery_fee:t.del,total:t.total,status:'new',source:'website'})});
+   if(!r.ok)throw new Error(r.status);
+  }catch(err){btn.disabled=false;btn.textContent='تأكيد الطلب';
+   document.getElementById('perr').textContent='صار خطأ بإرسال الطلب، جرّبي مرة ثانية أو راسلينا على فيسبوك.';return}
+  saveCart([]);
   app.innerHTML=`<section class="page"><h1>تم استلام طلبك 🌸</h1><p>رقم الطلب: <b>${order.id}</b></p>
   <p>الإجمالي عند الاستلام: <b>${order.total} دينار</b>. رح نتواصل معك للتأكيد، والتوصيل خلال 24–48 ساعة. قيسي وافحصي قبل الدفع.</p>
   <a class="btn" href="#/shop">تابعي التسوق</a></section>`}}
