@@ -45,6 +45,7 @@ main{max-width:1140px;margin:auto;padding:18px 16px}
 .pvideo{margin-top:14px}.pvideo video{width:100%;max-width:380px;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000;display:block}
 .chip{display:inline-block;border:1px solid #cdbb9e;border-radius:18px;padding:4px 15px;margin:3px;cursor:pointer;background:#fff}
 .chip.on{background:var(--ink);color:var(--gold2)}
+.chip.off{opacity:.38;cursor:not-allowed;text-decoration:line-through;background:#f3eee8}
 label{display:block;margin:12px 0 4px;font-weight:700}
 input,select,textarea{width:100%;padding:11px;border:1px solid #cdbb9e;border-radius:10px;font-size:16px;background:#fff;font-family:inherit}
 .err{color:#a11;font-size:14px}

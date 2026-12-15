@@ -12,7 +12,19 @@ function priceOf(m){ // من قاعدة البيانات: سعر العرض وا
   return {price:m.price,delivery:0};
 }
 const priceText=m=>{const p=priceOf(m);if(p.offer)return `${p.price} دينار${p.delivery?' + '+p.delivery+' توصيل':' شامل التوصيل'}${p.ends?' (عرض حتى '+p.ends+')':' (عرض)'}`;return p.delivery?`${p.price} دينار + ${p.delivery} توصيل`:`${p.price} دينار شامل التوصيل`};
-const sizes=m=>{if(m.sizes&&m.sizes.length)return m.sizes;let s=[];for(let i=m.smin;i<=m.smax;i+=2)s.push(i);return s};
+const sizes=m=>{let s=(m.sizes&&m.sizes.length)?m.sizes.map(Number):[];if(!s.length)for(let i=m.smin;i<=m.smax;i+=2)s.push(i);
+ // موديل 9: المتوفر 40–42 فقط (40 غير موجود أصلاً بقائمة المقاسات) — تُلغى القيود إذا حُذفت ملاحظة التوفر من اللوحة عند رجوع المخزون
+ if(m.n===9&&(m.stock_note||'').includes('40')&&!s.includes(40))s=[40,...s];
+ return [...new Set(s)].sort((a,b)=>a-b)};
+// توفر اللون×المقاس حسب ملاحظة التوفر الحالية؛ حذف الملاحظة من لوحة التحكم يرفع القيد عند رجوع المخزون
+function isAvailable(m,colour,size){size=+size;const note=m.stock_note||'';
+ if(m.n===7&&note.includes('مقاس 50 خالص')){
+  if(size===50)return false;
+  if(size===48&&!['أسود','بيج'].includes(colour))return false;
+  if(colour==='أخضر غامق'&&![40,42].includes(size))return false;}
+ if(m.n===9&&note.includes('40'))return [40,42].includes(size);
+ return true}
+const firstAvailableSize=(m,colour)=>sizes(m).find(s=>isAvailable(m,colour,s));
 const trust=`<div class="trust">🌸 <b>قيسي وافحصي قبل الدفع</b> — الدفع عند الاستلام، وإذا ما عجبك بيرجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</div>`;
 function card(m){return `<a class="card" href="#/product/${m.n}"><img loading="lazy" src="${m.images[0]}" alt="جلباب موديل ${m.n}"><div class="b"><b>${m.name||'جلباب موديل '+m.n}</b>${m.name?'':'<br>'+m.title}<br><span class="price">${priceText(m)}</span>${Math.max(...sizes(m).map(Number))>=56?' <span class="badge">مقاسات كبيرة لحد 56</span>':''}</div></a>`}
 const VIDEOS={2:['videos/model2.mp4'],11:['videos/model11.mp4'],12:['videos/model12-navy.mp4','videos/model12-brown.mp4'],13:['videos/model13.mp4'],14:['videos/model14.mp4'],15:['videos/model15.mp4']};
@@ -40,9 +52,9 @@ ${trust}
 <div class="sec"><h2>الموديلات</h2><p class="sub">كل موديل 25 دينار شامل التوصيل ما عدا العروض الموضحة</p>
 <div class="grid">${D.models.map(card).join('')}</div></div>`}
 function shop(){app.innerHTML=`<h1>كل الجلابيب</h1>${trust}<div class="grid">${D.models.map(card).join('')}</div>`}
-let sel={};
-function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();
- sel={colour:m.colours[0],size:sizes(m)[0]};
+let sel={},currentModel=null;
+function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();currentModel=m;
+ sel={colour:m.colours[0],size:firstAvailableSize(m,m.colours[0])};
  app.innerHTML=`<div class="product"><div class="gallery"><img class="main" id="mainimg" src="${m.images[0]}" alt="جلباب موديل ${m.n}">
  <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div>
  ${(VIDEOS[m.n]||[]).map(v=>`<div class="pvideo"><video controls playsinline preload="none" poster="${m.images[0]}" src="${v}"></video></div>`).join('')}</div>
@@ -51,24 +63,32 @@ function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();
  <p><b>القماش:</b> ${m.fabric}${m.lined?` · ${m.lined}`:''}<br><b>الطول:</b> ${m.length} سم من الكتف</p>
  ${m.stock_note?`<p class="err">ملاحظة توفر: ${m.stock_note}</p>`:''}
  <p><b>اللون:</b><br>${m.colours.map((c,i)=>`<span class="chip ${i==0?'on':''}" onclick="pick(this,'colour','${c}')">${c}</span>`).join('')}</p>
- <p><b>المقاس:</b><br>${sizes(m).map((s,i)=>`<span class="chip ${i==0?'on':''}" onclick="pick(this,'size',${s})">${s}</span>`).join('')}</p>
+ <p><b>المقاس:</b><br><span id="sizechips">${sizes(m).map(s=>{const ok=isAvailable(m,sel.colour,s);return `<span class="chip ${s===sel.size?'on':''}${ok?'':' off'}" data-size="${s}" ${ok?`onclick="pick(this,'size',${s})"`:'title="خالص حالياً"'}>${s}${ok?'':' ✕'}</span>`}).join('')}</span></p>
+ <div class="err" id="stockerr"></div>
  <p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك عند الطلب وإحنا بنختارلك الأنسب.</p>
  <button class="btn" onclick="addToCart(${m.n})">أضيفي للسلة</button>
  <a class="btn alt" target="_blank" href="${D.config.messenger}">اسألي على فيسبوك</a>
  </div></div>`}
-window.pick=(el,k,v)=>{sel[k]=v;[...el.parentNode.querySelectorAll('.chip')].forEach(c=>c.classList.remove('on'));el.classList.add('on')};
-window.addToCart=n=>{const c=cart();const f=c.find(i=>i.n===n&&i.colour===sel.colour&&i.size===sel.size);
+window.pick=(el,k,v)=>{if(el.classList.contains('off'))return;sel[k]=v;[...el.parentNode.querySelectorAll('.chip')].forEach(c=>c.classList.remove('on'));el.classList.add('on');
+ if(k==='colour'&&currentModel){if(!isAvailable(currentModel,sel.colour,sel.size))sel.size=firstAvailableSize(currentModel,sel.colour);
+  document.querySelectorAll('#sizechips .chip').forEach(c=>{const s=+c.dataset.size,ok=isAvailable(currentModel,sel.colour,s);
+   c.classList.toggle('off',!ok);c.classList.toggle('on',s===sel.size);c.textContent=s+(ok?'':' ✕');
+   c.title=ok?'':'خالص حالياً';c.onclick=ok?()=>pick(c,'size',s):null;});}};
+window.addToCart=n=>{const m=D.models.find(x=>x.n===n);
+ if(!m||!isAvailable(m,sel.colour,sel.size)){const e=document.getElementById('stockerr');if(e)e.textContent='هالمقاس بهاللون خالص حالياً، اختاري مقاس أو لون ثاني 🌸';return}
+ const c=cart();const f=c.find(i=>i.n===n&&i.colour===sel.colour&&i.size===sel.size);
  f?f.qty++:c.push({n,colour:sel.colour,size:sel.size,qty:1});saveCart(c);location.hash='#/cart'};
 function totals(c){let sub=0,del=0;c.forEach(i=>{const m=D.models.find(x=>x.n===i.n),p=priceOf(m);sub+=p.price*i.qty;del=Math.max(del,p.delivery)});return{sub,del,total:sub+del}}
+const cartItemOk=i=>{const m=D.models.find(y=>y.n===i.n);return !!m&&isAvailable(m,i.colour,i.size)};
 function cartPage(){const c=cart();if(!c.length){app.innerHTML='<h1>السلة فارغة</h1><a class="btn" href="#/shop">شوفي الموديلات</a>';return}
- const t=totals(c);
+ const t=totals(c),bad=c.some(i=>!cartItemOk(i));
  app.innerHTML=`<h1>سلة الطلب</h1><table><tr><th>القطعة</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>السعر</th><th></th></tr>
- ${c.map((i,x)=>{const m=D.models.find(y=>y.n===i.n);return `<tr><td>جلباب موديل ${i.n}</td><td>${i.colour}</td><td>${i.size}</td><td>${i.qty}</td><td>${priceOf(m).price*i.qty} دينار</td><td><button onclick="rm(${x})">حذف</button></td></tr>`}).join('')}</table>
+ ${c.map((i,x)=>{const m=D.models.find(y=>y.n===i.n);return `<tr><td>جلباب موديل ${i.n}${cartItemOk(i)?'':' <span class="err">(خالص حالياً)</span>'}</td><td>${i.colour}</td><td>${i.size}</td><td>${i.qty}</td><td>${priceOf(m).price*i.qty} دينار</td><td><button onclick="rm(${x})">حذف</button></td></tr>`}).join('')}</table>
  <p>المجموع: ${t.sub} دينار · التوصيل: ${t.del?t.del+' دينار':'مجاني'} · <b>الإجمالي عند الاستلام: ${t.total} دينار</b></p>${trust}
- <a class="btn" href="#/checkout">إتمام الطلب — الدفع عند الاستلام</a>`}
+ ${bad?'<p class="err">في قطعة بالسلة خالصة حالياً — احذفيها أو بدّلي مقاسها/لونها قبل إتمام الطلب 🌸</p>':'<a class="btn" href="#/checkout">إتمام الطلب — الدفع عند الاستلام</a>'}`}
 window.rm=x=>{const c=cart();c.splice(x,1);saveCart(c);cartPage()};
 const govs=['عمّان','الزرقاء','إربد','البلقاء','مادبا','الكرك','الطفيلة','معان','العقبة','المفرق','جرش','عجلون'];
-function checkout(){const c=cart();if(!c.length)return cartPage();const t=totals(c);
+function checkout(){const c=cart();if(!c.length||c.some(i=>!cartItemOk(i)))return cartPage();const t=totals(c);
  app.innerHTML=`<h1>إتمام الطلب</h1><p>الإجمالي عند الاستلام: <b>${t.total} دينار</b> (توصيل ${t.del?t.del+' دينار':'مجاني'})</p>${trust}
  <form id="of">
  <label>الاسم الكامل *</label><input name="name" required>
