@@ -51,45 +51,45 @@ ${trust}
 </div></div>
 <div class="sec"><h2>الموديلات</h2><p class="sub">كل موديل 25 دينار شامل التوصيل ما عدا العروض الموضحة</p>
 <div class="grid">${D.models.map(card).join('')}</div></div>`}
-function shop(){app.innerHTML=`<h1>كل الجلابيب</h1>${trust}<div class="grid">${D.models.map(card).join('')}</div>`}
+function shop(){app.innerHTML=`<h2 class="page-title">كل الجلابيب</h2>${trust}<div class="grid">${D.models.map(card).join('')}</div>`}
 let sel={},currentModel=null;
 function product(n){const m=D.models.find(x=>x.n==n);if(!m)return home();currentModel=m;
  sel={colour:m.colours[0],size:firstAvailableSize(m,m.colours[0])};
  app.innerHTML=`<div class="product"><div class="gallery"><img class="main" id="mainimg" src="${m.images[0]}" alt="جلباب موديل ${m.n}">
- <div class="thumbs">${m.images.map(i=>`<img src="${i}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div>
+ <div class="thumbs">${m.images.map((i,x)=>`<img src="${i}" alt="جلباب موديل ${m.n} — صورة ${x+1}" onclick="document.getElementById('mainimg').src='${i}'">`).join('')}</div>
  ${(VIDEOS[m.n]||[]).map(v=>`<div class="pvideo"><video controls playsinline preload="none" poster="${m.images[0]}" src="${v}"></video></div>`).join('')}</div>
- <div><h1>${m.name||'جلباب موديل '+m.n}</h1><p>${m.desc}</p>
+ <div><h2 class="page-title">${m.name||'جلباب موديل '+m.n}</h2><p>${m.desc}</p>
  <p class="price" style="font-size:22px">${priceText(m)}</p>${trust}
  <p><b>القماش:</b> ${m.fabric}${m.lined?` · ${m.lined}`:''}<br><b>الطول:</b> ${m.length} سم من الكتف</p>
  ${m.stock_note?`<p class="err">ملاحظة توفر: ${m.stock_note}</p>`:''}
- <p><b>اللون:</b><br>${m.colours.map((c,i)=>`<span class="chip ${i==0?'on':''}" onclick="pick(this,'colour','${c}')">${c}</span>`).join('')}</p>
- <p><b>المقاس:</b><br><span id="sizechips">${sizes(m).map(s=>{const ok=isAvailable(m,sel.colour,s);return `<span class="chip ${s===sel.size?'on':''}${ok?'':' off'}" data-size="${s}" ${ok?`onclick="pick(this,'size',${s})"`:'title="خالص حالياً"'}>${s}${ok?'':' ✕'}</span>`}).join('')}</span></p>
+ <p><b>اللون:</b><br>${m.colours.map((c,i)=>`<button type="button" class="chip ${i==0?'on':''}" aria-pressed="${i==0}" onclick="pick(this,'colour','${c}')">${c}</button>`).join('')}</p>
+ <p><b>المقاس:</b><br><span id="sizechips">${sizes(m).map(s=>{const ok=isAvailable(m,sel.colour,s);return `<button type="button" class="chip ${s===sel.size?'on':''}${ok?'':' off'}" data-size="${s}" aria-pressed="${s===sel.size}" ${ok?`onclick="pick(this,'size',${s})"`:'disabled title="خالص حالياً"'}>${s}${ok?'':' ✕'}</button>`}).join('')}</span></p>
  <div class="err" id="stockerr"></div>
  <p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك عند الطلب وإحنا بنختارلك الأنسب.</p>
  <button class="btn" onclick="addToCart(${m.n})">أضيفي للسلة</button>
  <a class="btn alt" target="_blank" href="${D.config.messenger}">اسألي على فيسبوك</a>
  </div></div>`}
-window.pick=(el,k,v)=>{if(el.classList.contains('off'))return;sel[k]=v;[...el.parentNode.querySelectorAll('.chip')].forEach(c=>c.classList.remove('on'));el.classList.add('on');
+window.pick=(el,k,v)=>{if(el.classList.contains('off'))return;sel[k]=v;[...el.parentNode.querySelectorAll('.chip')].forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});el.classList.add('on');el.setAttribute('aria-pressed','true');
  if(k==='colour'&&currentModel){if(!isAvailable(currentModel,sel.colour,sel.size))sel.size=firstAvailableSize(currentModel,sel.colour);
   document.querySelectorAll('#sizechips .chip').forEach(c=>{const s=+c.dataset.size,ok=isAvailable(currentModel,sel.colour,s);
-   c.classList.toggle('off',!ok);c.classList.toggle('on',s===sel.size);c.textContent=s+(ok?'':' ✕');
-   c.title=ok?'':'خالص حالياً';c.onclick=ok?()=>pick(c,'size',s):null;});}};
+   c.classList.toggle('off',!ok);c.classList.toggle('on',s===sel.size);c.setAttribute('aria-pressed',String(s===sel.size));c.textContent=s+(ok?'':' ✕');
+   c.disabled=!ok;c.title=ok?'':'خالص حالياً';c.onclick=ok?()=>pick(c,'size',s):null;});}};
 window.addToCart=n=>{const m=D.models.find(x=>x.n===n);
  if(!m||!isAvailable(m,sel.colour,sel.size)){const e=document.getElementById('stockerr');if(e)e.textContent='هالمقاس بهاللون خالص حالياً، اختاري مقاس أو لون ثاني 🌸';return}
  const c=cart();const f=c.find(i=>i.n===n&&i.colour===sel.colour&&i.size===sel.size);
  f?f.qty++:c.push({n,colour:sel.colour,size:sel.size,qty:1});saveCart(c);location.hash='#/cart'};
 function totals(c){let sub=0,del=0;c.forEach(i=>{const m=D.models.find(x=>x.n===i.n),p=priceOf(m);sub+=p.price*i.qty;del=Math.max(del,p.delivery)});return{sub,del,total:sub+del}}
 const cartItemOk=i=>{const m=D.models.find(y=>y.n===i.n);return !!m&&isAvailable(m,i.colour,i.size)};
-function cartPage(){const c=cart();if(!c.length){app.innerHTML='<h1>السلة فارغة</h1><a class="btn" href="#/shop">شوفي الموديلات</a>';return}
+function cartPage(){const c=cart();if(!c.length){app.innerHTML='<h2 class="page-title">السلة فارغة</h2><a class="btn" href="#/shop">شوفي الموديلات</a>';return}
  const t=totals(c),bad=c.some(i=>!cartItemOk(i));
- app.innerHTML=`<h1>سلة الطلب</h1><table><tr><th>القطعة</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>السعر</th><th></th></tr>
+ app.innerHTML=`<h2 class="page-title">سلة الطلب</h2><table><tr><th>القطعة</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>السعر</th><th></th></tr>
  ${c.map((i,x)=>{const m=D.models.find(y=>y.n===i.n);return `<tr><td>جلباب موديل ${i.n}${cartItemOk(i)?'':' <span class="err">(خالص حالياً)</span>'}</td><td>${i.colour}</td><td>${i.size}</td><td>${i.qty}</td><td>${priceOf(m).price*i.qty} دينار</td><td><button onclick="rm(${x})">حذف</button></td></tr>`}).join('')}</table>
  <p>المجموع: ${t.sub} دينار · التوصيل: ${t.del?t.del+' دينار':'مجاني'} · <b>الإجمالي عند الاستلام: ${t.total} دينار</b></p>${trust}
  ${bad?'<p class="err">في قطعة بالسلة خالصة حالياً — احذفيها أو بدّلي مقاسها/لونها قبل إتمام الطلب 🌸</p>':'<a class="btn" href="#/checkout">إتمام الطلب — الدفع عند الاستلام</a>'}`}
 window.rm=x=>{const c=cart();c.splice(x,1);saveCart(c);cartPage()};
 const govs=['عمّان','الزرقاء','إربد','البلقاء','مادبا','الكرك','الطفيلة','معان','العقبة','المفرق','جرش','عجلون'];
 function checkout(){const c=cart();if(!c.length||c.some(i=>!cartItemOk(i)))return cartPage();const t=totals(c);
- app.innerHTML=`<h1>إتمام الطلب</h1><p>الإجمالي عند الاستلام: <b>${t.total} دينار</b> (توصيل ${t.del?t.del+' دينار':'مجاني'})</p>${trust}
+ app.innerHTML=`<h2 class="page-title">إتمام الطلب</h2><p>الإجمالي عند الاستلام: <b>${t.total} دينار</b> (توصيل ${t.del?t.del+' دينار':'مجاني'})</p>${trust}
  <form id="of">
  <label>الاسم الكامل *</label><input name="name" required>
  <label>رقم الهاتف *</label><input name="phone" inputmode="tel" placeholder="07xxxxxxxx" required><div class="err" id="perr"></div>
@@ -116,15 +116,15 @@ function checkout(){const c=cart();if(!c.length||c.some(i=>!cartItemOk(i)))retur
   }catch(err){btn.disabled=false;btn.textContent='تأكيد الطلب';
    document.getElementById('perr').textContent='صار خطأ بإرسال الطلب، جرّبي مرة ثانية أو راسلينا على فيسبوك.';return}
   saveCart([]);
-  app.innerHTML=`<section class="page"><h1>تم استلام طلبك 🌸</h1><p>رقم الطلب: <b>${order.id}</b></p>
+  app.innerHTML=`<section class="page"><h2 class="page-title">تم استلام طلبك 🌸</h2><p>رقم الطلب: <b>${order.id}</b></p>
   <p>الإجمالي عند الاستلام: <b>${order.total} دينار</b>. رح نتواصل معك للتأكيد، والتوصيل خلال 24–48 ساعة. قيسي وافحصي قبل الدفع.</p>
   <a class="btn" href="#/shop">تابعي التسوق</a></section>`}}
 const pages={
- info:`<section class="page"><h1>التوصيل والإرجاع</h1><p>التوصيل لجميع محافظات المملكة خلال 24–48 ساعة، ومجاني عند الاستلام (ما عدا عروض خاصة بيكون التوصيل فيها موضحاً على المنتج).</p><p><b>قيسي وافحصي قبل الدفع:</b> الدفع عند الاستلام فقط. إذا ما عجبتك القطعة، بترجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</p></section>`,
- sizes:`<section class="page"><h1>دليل المقاسات</h1><p>المقاسات من 40 لحد 56 حسب الموديل، والطول 150 سم من الكتف. موديلات المقاسات الكبيرة لحد 56 متوفرة بعدة موديلات.</p><p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك في نموذج الطلب وإحنا بنختارلك المقاس الأنسب عشان يطلع مضبوط من أول مرة.</p></section>`,
- wholesale:`<section class="page"><h1>الجملة</h1><p>محلات ايفينت متخصصة بالجملة، والمحل للجملة فقط — البيع بالتجزئة أونلاين.</p><p>للاستفسار عن الجملة: <a href="tel:${D.config.wholesale_phone}">${D.config.wholesale_phone}</a></p><p>وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
- contact:`<section class="page"><h1>تواصل معنا</h1><p>راسلينا على <a target="_blank" href="${D.config.messenger}">صفحتنا على فيسبوك</a> وبنرد عليكي بأسرع وقت.</p><p>المحل للجملة فقط، والبيع بالتجزئة أونلاين: وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
- about:`<section class="page"><h1>من نحن</h1><p>ايفينت فاشن براند جلابيب نسائية راقي وفخم، معروف بجودة قماشه وقالبِه المدروس اللي بيطلع مضبوط لما ينلبس. البيع بالتجزئة أونلاين مع قياس وفحص قبل الدفع، والمحل في وسط البلد للجملة.</p></section>`};
+ info:`<section class="page"><h2 class="page-title">التوصيل والإرجاع</h2><p>التوصيل لجميع محافظات المملكة خلال 24–48 ساعة، ومجاني عند الاستلام (ما عدا عروض خاصة بيكون التوصيل فيها موضحاً على المنتج).</p><p><b>قيسي وافحصي قبل الدفع:</b> الدفع عند الاستلام فقط. إذا ما عجبتك القطعة، بترجع مع المندوب بنفس الوقت وبتدفعي بس 2 دينار بدل توصيل.</p></section>`,
+ sizes:`<section class="page"><h2 class="page-title">دليل المقاسات</h2><p>المقاسات من 40 لحد 56 حسب الموديل، والطول 150 سم من الكتف. موديلات المقاسات الكبيرة لحد 56 متوفرة بعدة موديلات.</p><p>مش متأكدة من مقاسك؟ اكتبي طولك ووزنك في نموذج الطلب وإحنا بنختارلك المقاس الأنسب عشان يطلع مضبوط من أول مرة.</p></section>`,
+ wholesale:`<section class="page"><h2 class="page-title">الجملة</h2><p>محلات ايفينت متخصصة بالجملة، والمحل للجملة فقط — البيع بالتجزئة أونلاين.</p><p>للاستفسار عن الجملة: <a href="tel:${D.config.wholesale_phone}">${D.config.wholesale_phone}</a></p><p>وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
+ contact:`<section class="page"><h2 class="page-title">تواصل معنا</h2><p>راسلينا على <a target="_blank" href="${D.config.messenger}">صفحتنا على فيسبوك</a> وبنرد عليكي بأسرع وقت.</p><p>المحل للجملة فقط، والبيع بالتجزئة أونلاين: وسط البلد، شارع المحكمة الشرعية القديمة، محلات ايفينت فاشن.</p></section>`,
+ about:`<section class="page"><h2 class="page-title">من نحن</h2><p>ايفينت فاشن براند جلابيب نسائية راقي وفخم، معروف بجودة قماشه وقالبِه المدروس اللي بيطلع مضبوط لما ينلبس. البيع بالتجزئة أونلاين مع قياس وفحص قبل الدفع، والمحل في وسط البلد للجملة.</p></section>`};
 function route(){const h=location.hash||'#/';window.scrollTo(0,0);
  if(h==='#/'||h==='#')home();else if(h==='#/shop')shop();
  else if(h.startsWith('#/product/'))product(+h.split('/')[2]);
